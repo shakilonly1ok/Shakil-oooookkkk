@@ -30,17 +30,16 @@ async function getName(userID) {
 	}
 }
 
-
 function compareVersion(version1, version2) {
 	const v1 = version1.split(".");
 	const v2 = version2.split(".");
 	for (let i = 0; i < 3; i++) {
 		if (parseInt(v1[i]) > parseInt(v2[i]))
-			return 1; // version1 > version2
+			return 1;
 		if (parseInt(v1[i]) < parseInt(v2[i]))
-			return -1; // version1 < version2
+			return -1;
 	}
-	return 0; // version1 = version2
+	return 0;
 }
 
 const { writeFileSync, readFileSync, existsSync, watch } = require("fs-extra");
@@ -53,16 +52,13 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const currentVersion = require(`${process.cwd()}/package.json`).version;
 
 function centerText(text, length) {
-	const width = process.stdout.columns;
+	const width = process.stdout.columns || 80;
 	const leftPadding = Math.floor((width - (length || text.length)) / 2);
 	const rightPadding = width - leftPadding - (length || text.length);
-	// Build the padded string using the calculated padding values
 	const paddedString = ' '.repeat(leftPadding > 0 ? leftPadding : 0) + text + ' '.repeat(rightPadding > 0 ? rightPadding : 0);
-	// Print the padded string to the terminal
 	console.log(paddedString);
 }
 
-// logo
 const titles = [
 	[
 		"██████╗  ██████╗  █████╗ ████████╗    ██╗   ██╗██████╗",
@@ -83,7 +79,7 @@ const titles = [
 		"GOATBOT V2"
 	]
 ];
-const maxWidth = process.stdout.columns;
+const maxWidth = process.stdout.columns || 80;
 const title = maxWidth > 58 ?
 	titles[0] :
 	maxWidth > 36 ?
@@ -123,17 +119,17 @@ centerText(gradient("#9F98E8", "#AFF6CF")(author), author.length);
 centerText(gradient("#9F98E8", "#AFF6CF")(srcUrl), srcUrl.length);
 centerText(gradient("#f5af19", "#f12711")(fakeRelease), fakeRelease.length);
 
-let widthConsole = process.stdout.columns;
+let widthConsole = process.stdout.columns || 50;
 if (widthConsole > 50)
 	widthConsole = 50;
 
 function createLine(content, isMaxWidth = false) {
 	if (!content)
-		return Array(isMaxWidth ? process.stdout.columns : widthConsole).fill("─").join("");
+		return Array(isMaxWidth ? (process.stdout.columns || 50) : widthConsole).fill("─").join("");
 	else {
 		content = ` ${content.trim()} `;
 		const lengthContent = content.length;
-		const lengthLine = isMaxWidth ? process.stdout.columns - lengthContent : widthConsole - lengthContent;
+		const lengthLine = isMaxWidth ? (process.stdout.columns || 50) - lengthContent : widthConsole - lengthContent;
 		let left = Math.floor(lengthLine / 2);
 		if (left < 0 || isNaN(left))
 			left = 0;
@@ -162,13 +158,9 @@ async function input(prompt, isPassword = false) {
 
 	if (isPassword)
 		rl.input.on("keypress", function () {
-			// get the number of characters entered so far:
 			const len = rl.line.length;
-			// move cursor back to the beginning of the input:
 			readline.moveCursor(rl.output, -len, 0);
-			// clear everything to the right of the cursor:
 			readline.clearLine(rl.output, 1);
-			// replace the original input with asterisks:
 			for (let i = 0; i < len; i++) {
 				rl.output.write("*");
 			}
@@ -197,7 +189,6 @@ qr.readQrCode = async function (filePath) {
 };
 
 const { dirAccount } = global.client;
-// const { config, configCommands } = global.GoatBot;
 const { facebookAccount } = global.GoatBot.config;
 
 function responseUptimeSuccess(req, res) {
@@ -234,7 +225,6 @@ global.statusAccountBot = 'good';
 let changeFbStateByCode = false;
 let latestChangeContentAccount = fs.statSync(dirAccount).mtimeMs;
 let dashBoardIsRunning = false;
-
 
 async function getAppStateFromEmail(spin = { _start: () => { }, _stop: () => { } }, facebookAccount) {
 	const { email, password, userAgent, proxy } = facebookAccount;
@@ -354,7 +344,6 @@ function isNetScapeCookie(cookie) {
 	if (typeof cookie !== 'string')
 		return false;
 	return /(.+)\t(1|TRUE|true)\t([\w\/.-]*)\t(1|TRUE|true)\t\d+\t([\w-]+)\t(.+)/i.test(cookie);
-	// match
 }
 
 function netScapeToCookies(cookieData) {
@@ -406,7 +395,6 @@ async function getAppStateToLogin(loginWithEmail) {
 
 	try {
 		const splitAccountText = accountText.replace(/\|/g, '\n').split('\n').map(i => i.trim()).filter(i => i);
-		// is token full permission
 		if (accountText.startsWith('EAAAA')) {
 			try {
 				spin = createOraDots(getText('login', 'loginToken'));
@@ -418,7 +406,6 @@ async function getAppStateToLogin(loginWithEmail) {
 				throw err;
 			}
 		}
-		// is cookie string
 		else {
 			if (accountText.match(/^(?:\s*\w+\s*=\s*[^;]*;?)+/)) {
 				spin = createOraDots(getText('login', 'loginCookieString'));
@@ -438,7 +425,6 @@ async function getAppStateToLogin(loginWithEmail) {
 					})
 					.filter(i => i.key && i.value && i.key != "x-referer");
 			}
-			// is netscape cookie
 			else if (isNetScapeCookie(accountText)) {
 				spin = createOraDots(getText('login', 'loginCookieNetscape'));
 				spin._start();
@@ -448,16 +434,14 @@ async function getAppStateToLogin(loginWithEmail) {
 				(splitAccountText.length == 2 || splitAccountText.length == 3) &&
 				!splitAccountText.slice(0, 2).map(i => i.trim()).some(i => i.includes(' '))
 			) {
-				// bug if account.txt is "[]"
-				global.GoatBot.config.facebookAccount.email = splitAccountText[0]; // bug here=> email is "["
-				global.GoatBot.config.facebookAccount.password = splitAccountText[1]; // bug here=> password is "]"
+				global.GoatBot.config.facebookAccount.email = splitAccountText[0];
+				global.GoatBot.config.facebookAccount.password = splitAccountText[1];
 				if (splitAccountText[2]) {
 					const code2FATemp = splitAccountText[2].replace(/ /g, "");
 					global.GoatBot.config.facebookAccount['2FASecret'] = code2FATemp;
 				}
 				writeFileSync(global.client.dirConfig, JSON.stringify(global.GoatBot.config, null, 2));
 			}
-			// is json (cookies or appstate)
 			else {
 				try {
 					spin = createOraDots(getText('login', 'loginCookieArray'));
@@ -500,10 +484,7 @@ async function getAppStateToLogin(loginWithEmail) {
 	}
 	catch (err) {
 		spin && spin._stop();
-		let {
-			email,
-			password
-		} = facebookAccount;
+		let { email, password } = facebookAccount;
 		if (err.name === "TOKEN_ERROR")
 			log.err("LOGIN FACEBOOK", getText('login', 'tokenError', colors.green("EAAAA..."), colors.green(dirAccount)));
 		else if (err.name === "COOKIE_INVALID")
@@ -526,7 +507,7 @@ async function getAppStateToLogin(loginWithEmail) {
 				const character = '>';
 				function showOptions() {
 					rl.output.write(`\r${options.map((option, index) => index === currentOption ? colors.blueBright(`${character} (${index + 1}) ${option}`) : `  (${index + 1}) ${option}`).join('\n')}\u001B`);
-					rl.write('\u001B[?25l'); // hides cursor
+					rl.write('\u001B[?25l');
 				}
 				rl.input.on('keypress', (_, key) => {
 					if (key.name === 'up') {
@@ -539,7 +520,7 @@ async function getAppStateToLogin(loginWithEmail) {
 						const number = parseInt(key.name);
 						if (number >= 0 && number <= options.length)
 							currentOption = number - 1;
-						process.stdout.write('\033[1D'); // delete the character
+						process.stdout.write('\033[1D');
 					}
 					else if (key.name === 'enter' || key.name === 'return') {
 						rl.input.removeAllListeners('keypress');
@@ -549,7 +530,7 @@ async function getAppStateToLogin(loginWithEmail) {
 						resolve();
 					}
 					else {
-						process.stdout.write('\033[1D'); // delete the character
+						process.stdout.write('\033[1D');
 					}
 
 					clearLines(options.length);
@@ -558,7 +539,7 @@ async function getAppStateToLogin(loginWithEmail) {
 				showOptions();
 			});
 
-			rl.write('\u001B[?25h\n'); // show cursor 
+			rl.write('\u001B[?25h\n');
 			clearLines(options.length + 1);
 			log.info("LOGIN FACEBOOK", getText('login', 'loginWith', options[currentOption]));
 
@@ -609,7 +590,6 @@ function stopListening(keyListen) {
 	return new Promise((resolve) => {
 		global.GoatBot.fcaApi.stopListening?.(() => {
 			if (callbackListenTime[keyListen]) {
-				// callbackListenTime[keyListen || Object.keys(callbackListenTime).pop()]("Connection closed by user.");
 				callbackListenTime[keyListen] = () => { };
 			}
 			resolve();
@@ -617,16 +597,40 @@ function stopListening(keyListen) {
 	});
 }
 
-// function removeListener(keyListen) {
-// 	keyListen = keyListen || Object.keys(callbackListenTime).pop();
-// 	if (callbackListenTime[keyListen])
-// 		callbackListenTime[keyListen] = () => { };
-// }
-
 async function startBot(loginWithEmail) {
 	console.log(colors.hex("#f5ab00")(createLine("START LOGGING IN", true)));
 	const currentVersion = require("../../package.json").version;
-	const tooOldVersion = (await axios.get("https://raw.githubusercontent.com/ntkhang03/Goat-Bot-V2-Storage/main/tooOldVersions.txt")).data || "0.0.0";
-	// nếu version cũ hơn
+	let tooOldVersion = "0.0.0";
+	try {
+		const res = await axios.get("https://raw.githubusercontent.com/ntkhang03/Goat-Bot-V2-Storage/main/tooOldVersions.txt");
+		tooOldVersion = (res.data || "0.0.0").toString().trim();
+	}
+	catch (_) {
+		tooOldVersion = "0.0.0";
+	}
+
 	if ([-1, 0].includes(compareVersion(currentVersion, tooOldVersion))) {
-		log.err("VERSION", getText('version', 'tooOldVersion', colors.yellowBright('nod
+		log.err("VERSION", getText('version', 'tooOldVersion', colors.yellowBright(currentVersion), colors.greenBright(tooOldVersion)));
+		process.exit(0);
+	}
+
+	const appState = await getAppStateToLogin(loginWithEmail);
+	if (!appState)
+		return;
+
+	if (facebookAccount.i_user && !appState.some(i => i.key === "i_user"))
+		pushI_user(appState, facebookAccount.i_user);
+
+	return await new Promise((resolve, reject) => {
+		login({ appState }, (err, api) => {
+			if (err) {
+				log.err("LOGIN FACEBOOK", err);
+				return reject(err);
+			}
+			global.GoatBot.fcaApi = api;
+			resolve(api);
+		});
+	});
+}
+
+module.exports = startBot;
