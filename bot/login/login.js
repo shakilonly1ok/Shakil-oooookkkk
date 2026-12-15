@@ -271,7 +271,7 @@ async function getAppStateFromEmail(spin = { _start: () => { }, _stop: () => { }
 					if (message && isExit) {
 						spin._stop();
 						log.error("LOGIN FACEBOOK", message);
-						process.exit();
+						process.exit(1);
 					}
 
 					if (message) {
@@ -291,6 +291,10 @@ async function getAppStateFromEmail(spin = { _start: () => { }, _stop: () => { }
 					}
 					else {
 						spin._stop();
+						if (process.env.CI || !process.stdin.isTTY) {
+							log.err("LOGIN FACEBOOK", "2FA code required in non-interactive terminal; exiting.");
+							process.exit(1);
+						}
 						code2FATemp = await input("> Enter 2FA code or secret: ");
 						readline.moveCursor(process.stderr, 0, -1);
 						readline.clearScreenDown(process.stderr);
@@ -415,6 +419,15 @@ async function getAppStateToLogin(loginWithEmail) {
 	let appState = [];
 	if (loginWithEmail)
 		return await getAppStateFromEmail(undefined, facebookAccount);
+
+	const hasAccountFile = existsSync(dirAccount) && readFileSync(dirAccount, "utf8").trim().length > 0;
+	const hasConfigCredentials = Boolean(facebookAccount?.email && facebookAccount?.password);
+
+	if (!hasAccountFile && !hasConfigCredentials && (process.env.CI || !process.stdin.isTTY)) {
+		log.err("LOGIN FACEBOOK", "Account file is missing or empty; exiting.");
+		process.exit(1);
+	}
+
 	if (!existsSync(dirAccount))
 		writeFileSync(dirAccount, "");
 	const accountText = readFileSync(dirAccount, "utf8");
@@ -517,6 +530,11 @@ async function getAppStateToLogin(loginWithEmail) {
 			log.err("LOGIN FACEBOOK", getText('login', 'cookieError'));
 
 		if (!email || !password) {
+			if (process.env.CI || !process.stdin.isTTY) {
+				log.err("LOGIN FACEBOOK", "No valid account/cookie found in CI/non-TTY environment; exiting.");
+				process.exit(1);
+			}
+
 			log.warn("LOGIN FACEBOOK", getText('login', 'cannotFindAccount'));
 			const rl = readline.createInterface({
 				input: process.stdin,
@@ -605,7 +623,7 @@ async function getAppStateToLogin(loginWithEmail) {
 		catch (err) {
 			spin._stop();
 			log.err("LOGIN FACEBOOK", getText('login', 'loginError'), err.message, err);
-			process.exit();
+			process.exit(1);
 		}
 	}
 	return appState;
@@ -626,14 +644,28 @@ function stopListening(keyListen) {
 async function startBot(loginWithEmail) {
 	console.log(colors.hex("#f5ab00")(createLine("START LOGGING IN", true)));
 
+	if (!existsSync(dirAccount) || !readFileSync(dirAccount, "utf8").trim()) {
+		if (!facebookAccount?.email || !facebookAccount?.password) {
+			log.err("LOGIN FACEBOOK", "Account file missing or empty; exiting.");
+			process.exit(1);
+		}
+	}
+
 	const appState = await getAppStateToLogin(loginWithEmail);
-	if (!appState)
-		return;
+	if (!appState || !Array.isArray(appState) || appState.length === 0) {
+		log.err("LOGIN FACEBOOK", "No valid appState loaded; exiting.");
+		process.exit(1);
+	}
 
 	if (facebookAccount.i_user && !appState.some(i => i.key === "i_user"))
 		pushI_user(appState, facebookAccount.i_user);
 
 	return await new Promise((resolve, reject) => {
+		const loginTimer = setTimeout(() => {
+			log.err("LOGIN FACEBOOK", "FCA login timed out after 20s; exiting.");
+			process.exit(1);
+		}, 20000);
+
 		login(
 			{ appState },
 			{
@@ -643,9 +675,10 @@ async function startBot(loginWithEmail) {
 				autoMarkDelivery: false
 			},
 			(err, api) => {
+				clearTimeout(loginTimer);
 				if (err) {
 					log.err("LOGIN FACEBOOK", err);
-					return reject(err);
+					process.exit(1);
 				}
 				global.GoatBot.fcaApi = api;
 				resolve(api);
