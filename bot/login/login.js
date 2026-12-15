@@ -1,5 +1,5 @@
 // set bash title
-process.stdout.write("\x1b]2;Goat Bot V2 - Made by NTKhang\x1b\x5c");
+process.stdout.write("\x1b]2;Goat Bot V2 - Fork\x1b\x5c");
 const defaultRequire = require;
 
 function decode(text) {
@@ -15,7 +15,21 @@ const path = defaultRequire("path");
 const readline = defaultRequire("readline");
 const fs = defaultRequire("fs-extra");
 const toptp = defaultRequire("totp-generator");
-const login = defaultRequire(`${process.cwd()}/fb-chat-api`);
+
+function loadFcaLogin() {
+	const localFca = path.join(process.cwd(), "fb-chat-api");
+	if (fs.existsSync(localFca)) {
+		return defaultRequire(localFca);
+	}
+	for (const pkg of ["@dongdev/fca-unofficial", "fca-unofficial", "ws3-fca"]) {
+		try {
+			return defaultRequire(pkg);
+		} catch (_) {}
+	}
+	throw new Error("No FCA login module found (checked ./fb-chat-api, @dongdev/fca-unofficial, fca-unofficial, ws3-fca)");
+}
+
+const login = loadFcaLogin();
 const qr = new (defaultRequire("qrcode-reader"));
 const Canvas = defaultRequire("canvas");
 const https = defaultRequire("https");
@@ -23,7 +37,7 @@ const https = defaultRequire("https");
 async function getName(userID) {
 	try {
 		const user = await axios.post(`https://www.facebook.com/api/graphql/?q=${`node(${userID}){name}`}`);
-		return user.data[userID].name;
+		return user.data?.[userID]?.name || null;
 	}
 	catch (error) {
 		return null;
@@ -31,13 +45,13 @@ async function getName(userID) {
 }
 
 function compareVersion(version1, version2) {
-	const v1 = version1.split(".");
-	const v2 = version2.split(".");
+	const v1 = String(version1 || "0.0.0").split(".");
+	const v2 = String(version2 || "0.0.0").split(".");
 	for (let i = 0; i < 3; i++) {
-		if (parseInt(v1[i]) > parseInt(v2[i]))
-			return 1;
-		if (parseInt(v1[i]) < parseInt(v2[i]))
-			return -1;
+		const n1 = parseInt(v1[i], 10) || 0;
+		const n2 = parseInt(v2[i], 10) || 0;
+		if (n1 > n2) return 1;
+		if (n1 < n2) return -1;
 	}
 	return 0;
 }
@@ -57,6 +71,25 @@ function centerText(text, length) {
 	const rightPadding = width - leftPadding - (length || text.length);
 	const paddedString = ' '.repeat(leftPadding > 0 ? leftPadding : 0) + text + ' '.repeat(rightPadding > 0 ? rightPadding : 0);
 	console.log(paddedString);
+}
+
+let widthConsole = process.stdout.columns || 50;
+if (widthConsole > 50)
+	widthConsole = 50;
+
+function createLine(content, isMaxWidth = false) {
+	if (!content)
+		return Array(isMaxWidth ? (process.stdout.columns || 50) : widthConsole).fill("─").join("");
+	else {
+		content = ` ${content.trim()} `;
+		const lengthContent = content.length;
+		const lengthLine = isMaxWidth ? (process.stdout.columns || 50) - lengthContent : widthConsole - lengthContent;
+		let left = Math.floor(lengthLine / 2);
+		if (left < 0 || isNaN(left))
+			left = 0;
+		const lineOne = Array(left).fill("─").join("");
+		return lineOne + content + lineOne;
+	}
 }
 
 const titles = [
@@ -94,7 +127,7 @@ for (const text of title) {
 	const textColor = gradient("#FA8BFF", "#2BD2FF", "#2BFF88")(text);
 	centerText(textColor, text.length);
 }
-let subTitle = `GoatBot V2@${currentVersion}- A simple Bot chat messenger use personal account`;
+let subTitle = `GoatBot V2@${currentVersion} - Fork by Sahariya Islam Shakil`;
 const subTitleArray = [];
 if (subTitle.length > maxWidth) {
 	while (subTitle.length > maxWidth) {
@@ -108,35 +141,12 @@ if (subTitle.length > maxWidth) {
 else {
 	subTitleArray.push(subTitle);
 }
-const author = ("Created by NTKhang with ♡");
-const srcUrl = ("Source code: https://github.com/ntkhang03/Goat-Bot-V2");
-const fakeRelease = ("ALL VERSIONS NOT RELEASED HERE ARE FAKE");
+const srcUrl = ("Source code: https://github.com/shakilonly1ok/Shakil-oooookkkk");
 for (const t of subTitleArray) {
 	const textColor2 = gradient("#9F98E8", "#AFF6CF")(t);
 	centerText(textColor2, t.length);
 }
-centerText(gradient("#9F98E8", "#AFF6CF")(author), author.length);
 centerText(gradient("#9F98E8", "#AFF6CF")(srcUrl), srcUrl.length);
-centerText(gradient("#f5af19", "#f12711")(fakeRelease), fakeRelease.length);
-
-let widthConsole = process.stdout.columns || 50;
-if (widthConsole > 50)
-	widthConsole = 50;
-
-function createLine(content, isMaxWidth = false) {
-	if (!content)
-		return Array(isMaxWidth ? (process.stdout.columns || 50) : widthConsole).fill("─").join("");
-	else {
-		content = ` ${content.trim()} `;
-		const lengthContent = content.length;
-		const lengthLine = isMaxWidth ? (process.stdout.columns || 50) - lengthContent : widthConsole - lengthContent;
-		let left = Math.floor(lengthLine / 2);
-		if (left < 0 || isNaN(left))
-			left = 0;
-		const lineOne = Array(left).fill("─").join("");
-		return lineOne + content + lineOne;
-	}
-}
 
 const character = createLine();
 
@@ -185,6 +195,8 @@ qr.readQrCode = async function (filePath) {
 		value = result;
 	};
 	qr.decode(data);
+	if (!value || !value.result)
+		throw new Error("Could not decode 2FA QR code image");
 	return value.result;
 };
 
@@ -223,7 +235,7 @@ global.responseUptimeError = responseUptimeError;
 
 global.statusAccountBot = 'good';
 let changeFbStateByCode = false;
-let latestChangeContentAccount = fs.statSync(dirAccount).mtimeMs;
+let latestChangeContentAccount = existsSync(dirAccount) ? fs.statSync(dirAccount).mtimeMs : 0;
 let dashBoardIsRunning = false;
 
 async function getAppStateFromEmail(spin = { _start: () => { }, _stop: () => { } }, facebookAccount) {
@@ -390,7 +402,7 @@ async function getAppStateToLogin(loginWithEmail) {
 	if (loginWithEmail)
 		return await getAppStateFromEmail(undefined, facebookAccount);
 	if (!existsSync(dirAccount))
-		return log.error("LOGIN FACEBOOK", getText('login', 'notFoundDirAccount', colors.green(dirAccount)));
+		writeFileSync(dirAccount, "");
 	const accountText = readFileSync(dirAccount, "utf8");
 
 	try {
@@ -599,20 +611,6 @@ function stopListening(keyListen) {
 
 async function startBot(loginWithEmail) {
 	console.log(colors.hex("#f5ab00")(createLine("START LOGGING IN", true)));
-	const currentVersion = require("../../package.json").version;
-	let tooOldVersion = "0.0.0";
-	try {
-		const res = await axios.get("https://raw.githubusercontent.com/ntkhang03/Goat-Bot-V2-Storage/main/tooOldVersions.txt");
-		tooOldVersion = (res.data || "0.0.0").toString().trim();
-	}
-	catch (_) {
-		tooOldVersion = "0.0.0";
-	}
-
-	if ([-1, 0].includes(compareVersion(currentVersion, tooOldVersion))) {
-		log.err("VERSION", getText('version', 'tooOldVersion', colors.yellowBright(currentVersion), colors.greenBright(tooOldVersion)));
-		process.exit(0);
-	}
 
 	const appState = await getAppStateToLogin(loginWithEmail);
 	if (!appState)
@@ -634,3 +632,4 @@ async function startBot(loginWithEmail) {
 }
 
 module.exports = startBot;
+
