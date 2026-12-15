@@ -161,3 +161,7 @@ function startProject() {
 }
 
 startProject();
+setTimeout(() => {
+  console.log("=== HANG AT 10S ===");
+  process.exit(1);
+}, 10000);
