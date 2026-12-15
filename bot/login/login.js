@@ -16,17 +16,31 @@ const readline = defaultRequire("readline");
 const fs = defaultRequire("fs-extra");
 const toptp = defaultRequire("totp-generator");
 
+function resolveLoginFn(mod) {
+	if (typeof mod === "function") return mod;
+	if (mod && typeof mod.login === "function") return mod.login;
+	if (mod && mod.default && typeof mod.default === "function") return mod.default;
+	return null;
+}
+
 function loadFcaLogin() {
-	const localFca = path.join(process.cwd(), "fb-chat-api");
-	if (fs.existsSync(localFca)) {
-		return defaultRequire(localFca);
-	}
-	for (const pkg of ["@dongdev/fca-unofficial", "fca-unofficial", "ws3-fca"]) {
+	const candidates = [
+		"arafat-fca",
+		path.join(process.cwd(), "fb-chat-api"),
+		path.join(__dirname, "fb-chat-api"),
+		"@dongdev/fca-unofficial",
+		"fca-unofficial",
+		"ws3-fca"
+	];
+
+	for (const candidate of candidates) {
 		try {
-			return defaultRequire(pkg);
+			const loaded = defaultRequire(candidate);
+			const fn = resolveLoginFn(loaded);
+			if (fn) return fn;
 		} catch (_) {}
 	}
-	throw new Error("No FCA login module found (checked ./fb-chat-api, @dongdev/fca-unofficial, fca-unofficial, ws3-fca)");
+	throw new Error(`No FCA login module found (checked ${candidates.join(", ")})`);
 }
 
 const login = loadFcaLogin();
@@ -620,16 +634,24 @@ async function startBot(loginWithEmail) {
 		pushI_user(appState, facebookAccount.i_user);
 
 	return await new Promise((resolve, reject) => {
-		login({ appState }, (err, api) => {
-			if (err) {
-				log.err("LOGIN FACEBOOK", err);
-				return reject(err);
+		login(
+			{ appState },
+			{
+				userAgent: facebookAccount.userAgent || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+				forceLogin: true,
+				listenEvents: true,
+				autoMarkDelivery: false
+			},
+			(err, api) => {
+				if (err) {
+					log.err("LOGIN FACEBOOK", err);
+					return reject(err);
+				}
+				global.GoatBot.fcaApi = api;
+				resolve(api);
 			}
-			global.GoatBot.fcaApi = api;
-			resolve(api);
-		});
+		);
 	});
 }
 
 module.exports = startBot;
-
