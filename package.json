@@ -20,7 +20,6 @@
     "bcrypt": "^5.0.1",
     "canvas": "^2.9.1",
     "cheerio": "^1.0.0-rc.12",
-    "child_process": "^1.0.2",
     "connect-flash": "^0.1.1",
     "cookie-parser": "^1.4.6",
     "eta": "^1.12.3",
@@ -33,7 +32,6 @@
     "googleapis": "^100.0.0",
     "gradient-string": "^2.0.2",
     "graphql-query-to-json": "^2.0.1",
-    "https": "^1.0.0",
     "jsonlint-mod": "^1.7.6",
     "moment-timezone": "^0.5.34",
     "mongoose": "^6.3.1",
@@ -44,7 +42,6 @@
     "ora": "^5.4.1",
     "passport": "^0.6.0",
     "passport-local": "^1.0.0",
-    "path": "^0.12.7",
     "qrcode-reader": "^1.0.4",
     "qs": "^6.11.0",
     "request": "^2.88.2",
@@ -58,6 +55,7 @@
     "websocket-stream": "^5.5.2"
   },
   "scripts": {
+    "prestart": "node -e \"const {execSync}=require('child_process');const pkgs=['arafat-fca','@dongdev/fca-unofficial'];let ok=false;for(const p of pkgs){try{require.resolve(p);ok=true;break}catch{}}if(!ok){for(const p of pkgs){try{execSync('npm install '+p+' --no-save --no-audit --no-fund',{stdio:'inherit'});break}catch{}}}\"",
     "start": "node index.js",
     "dev": "NODE_ENV=development node index.js",
     "prod": "NODE_ENV=production node index.js"
@@ -66,13 +64,13 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ntkhang03/Goat-Bot-V2.git"
+    "url": "https://github.com/shakilonly1ok/Shakil-oooookkkk.git"
   },
   "keywords": [],
   "bugs": {
-    "url": "https://github.com/ntkhang03/Goat-Bot-V2/issues"
+    "url": "https://github.com/shakilonly1ok/Shakil-oooookkkk/issues"
   },
-  "homepage": "https://github.com/ntkhang03/Goat-Bot-V2#readme",
+  "homepage": "https://github.com/shakilonly1ok/Shakil-oooookkkk#readme",
   "devDependencies": {
     "eslint": "^8.2.0",
     "eslint-config-airbnb": "^19.0.4",
@@ -86,7 +84,6 @@
     "eslint-plugin-react-hooks": "^4.3.0",
     "javascript-obfuscator": "^4.0.1",
     "npm-size": "^1.3.0",
-    "os": "^0.1.2",
     "pm2": "^5.3.0",
     "prettier": "^2.7.1",
     "prompt-checkbox": "^2.2.0",
